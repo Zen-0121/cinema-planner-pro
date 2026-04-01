@@ -25,11 +25,11 @@ export default function MovieDetailModal({ movie, onEdit, onDelete, onClose }: P
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(0,0,0,0.8)' }}
       onClick={e => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-app-card border border-app-border rounded-t-3xl sm:rounded-2xl w-full sm:max-w-sm max-h-[92vh] overflow-y-auto">
+      <div className="bg-app-card border border-app-border rounded-2xl w-full max-w-sm max-h-[92vh] overflow-y-auto">
 
         {/* Poster */}
         <div className="relative w-full" style={{ aspectRatio: '2/3', maxHeight: '55vw' }}>
@@ -37,10 +37,10 @@ export default function MovieDetailModal({ movie, onEdit, onDelete, onClose }: P
             <img
               src={movie.posterUrl}
               alt={movie.title}
-              className="w-full h-full object-cover rounded-t-3xl sm:rounded-t-2xl"
+              className="w-full h-full object-cover rounded-t-2xl"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gray-800 text-gray-500 rounded-t-3xl sm:rounded-t-2xl">
+            <div className="w-full h-full flex items-center justify-center bg-gray-800 text-gray-500 rounded-t-2xl">
               ポスターなし
             </div>
           )}

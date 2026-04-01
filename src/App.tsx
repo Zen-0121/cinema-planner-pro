@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
-import type { Movie } from './types';
+import type { Movie, Category } from './types';
 import { fetchMovies, upsertMovie, deleteMovie } from './utils';
 import MovieCard from './components/MovieCard';
 import MovieModal from './components/MovieModal';
 import MovieDetailModal from './components/MovieDetailModal';
+
+const CATEGORIES: Category[] = ['新作', 'リバイバル', '午前十時の映画祭'];
 
 function sortMovies(movies: Movie[]): Movie[] {
   return [...movies].sort((a, b) => {
@@ -24,6 +26,7 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Movie | null>(null);
   const [viewTarget, setViewTarget] = useState<Movie | null>(null);
+  const [filterCategory, setFilterCategory] = useState<Category | null>(null);
 
   useEffect(() => {
     fetchMovies()
@@ -52,7 +55,9 @@ export default function App() {
     setViewTarget(null);
   };
 
-  const sorted = sortMovies(movies);
+  const sorted = sortMovies(
+    filterCategory ? movies.filter(m => m.category === filterCategory) : movies
+  );
 
   return (
     <div className="min-h-screen bg-app-bg text-gray-100">
@@ -68,6 +73,33 @@ export default function App() {
           ＋ 作品を追加
         </button>
       </header>
+
+      {/* Category filter tabs */}
+      <div className="px-4 pt-3 pb-0 flex gap-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+        <button
+          onClick={() => setFilterCategory(null)}
+          className={`flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full transition-colors ${
+            filterCategory === null
+              ? 'bg-amber-500 text-black'
+              : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+          }`}
+        >
+          すべて
+        </button>
+        {CATEGORIES.map(cat => (
+          <button
+            key={cat}
+            onClick={() => setFilterCategory(cat === filterCategory ? null : cat)}
+            className={`flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full transition-colors ${
+              filterCategory === cat
+                ? 'bg-amber-500 text-black'
+                : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
 
       {/* Main */}
       <main className="p-4 md:p-6">
@@ -100,8 +132,6 @@ export default function App() {
                 key={movie.id}
                 movie={movie}
                 onView={openView}
-                onEdit={openEdit}
-                onDelete={handleDelete}
               />
             ))}
           </div>

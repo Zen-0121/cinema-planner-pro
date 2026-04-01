@@ -30,7 +30,6 @@ export default function MovieModal({ movie, onSave, onDelete, onClose }: Props) 
   const [selectedTmdbId, setSelectedTmdbId] = useState<number | null>(null);
   const [posterCandidates, setPosterCandidates] = useState<string[]>([]);
   const [fetchingPosters, setFetchingPosters] = useState(false);
-  const [fetchingDate, setFetchingDate] = useState(false);
 
   const apiKey = import.meta.env.VITE_TMDB_API_KEY as string | undefined;
 
@@ -85,17 +84,15 @@ export default function MovieModal({ movie, onSave, onDelete, onClose }: Props) 
     if (!apiKey) return;
 
     setFetchingPosters(true);
-    setFetchingDate(true);
     setPosterCandidates([]);
 
-    const [imgData, dateData] = await Promise.allSettled([
-      fetch(`https://api.themoviedb.org/3/movie/${r.id}/images?api_key=${apiKey}&include_image_language=en,null,ja`).then(res => res.json()),
-      fetch(`https://api.themoviedb.org/3/movie/${r.id}/release_dates?api_key=${apiKey}`).then(res => res.json()),
-    ]);
+    const imgData = await fetch(
+      `https://api.themoviedb.org/3/movie/${r.id}/images?api_key=${apiKey}&include_image_language=en,null,ja`
+    ).then(res => res.json()).catch(() => null);
 
     // ポスター候補: en → null → ja の順で最大10枚
-    if (imgData.status === 'fulfilled') {
-      const all: TmdbPoster[] = imgData.value.posters ?? [];
+    if (imgData) {
+      const all: TmdbPoster[] = imgData.posters ?? [];
       const sorted = [
         ...all.filter(p => p.iso_639_1 === 'en'),
         ...all.filter(p => p.iso_639_1 === null),
@@ -107,17 +104,6 @@ export default function MovieModal({ movie, onSave, onDelete, onClose }: Props) 
       if (urls.length > 0) setForm(f => ({ ...f, posterUrl: urls[0] }));
     }
     setFetchingPosters(false);
-
-    // 日本公開日
-    if (dateData.status === 'fulfilled') {
-      type ReleaseEntry = { iso_3166_1: string; release_dates: { type: number; release_date: string }[] };
-      const jpEntry = (dateData.value.results as ReleaseEntry[])?.find(e => e.iso_3166_1 === 'JP');
-      const dateEntry = jpEntry?.release_dates.find(d => d.type === 3) ?? jpEntry?.release_dates[0];
-      if (dateEntry?.release_date) {
-        setForm(f => ({ ...f, releaseDate: dateEntry.release_date.slice(0, 10), isUndecided: false }));
-      }
-    }
-    setFetchingDate(false);
   };
 
   const handleSave = () => {
@@ -277,7 +263,6 @@ export default function MovieModal({ movie, onSave, onDelete, onClose }: Props) 
           <div>
             <label className="block text-xs text-gray-400 mb-1">
               公開日
-              {fetchingDate && <span className="ml-2 text-amber-400">日本公開日を取得中…</span>}
             </label>
             <div className="flex items-center gap-3">
               <input
