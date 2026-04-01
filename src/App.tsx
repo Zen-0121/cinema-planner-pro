@@ -1,11 +1,21 @@
 import { useState, useEffect } from 'react';
 import type { Movie, Category } from './types';
 import { fetchMovies, upsertMovie, deleteMovie } from './utils';
+import {
+  countOverdue,
+  updateAppBadge,
+  checkSundayNotification,
+  requestNotificationPermission,
+} from './notifications';
 import MovieCard from './components/MovieCard';
 import MovieModal from './components/MovieModal';
 import MovieDetailModal from './components/MovieDetailModal';
 
 const CATEGORIES: Category[] = ['新作', 'リバイバル', '午前十時の映画祭'];
+
+function todayStr(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 function sortMovies(movies: Movie[]): Movie[] {
   return [...movies].sort((a, b) => {
@@ -29,11 +39,19 @@ export default function App() {
   const [filterCategory, setFilterCategory] = useState<Category | null>(null);
 
   useEffect(() => {
+    requestNotificationPermission();
     fetchMovies()
       .then(setMovies)
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  // バッジ & 日曜通知チェック
+  useEffect(() => {
+    if (loading) return;
+    updateAppBadge(countOverdue(movies));
+    checkSundayNotification(movies);
+  }, [movies, loading]);
 
   const openAdd = () => { setEditTarget(null); setModalOpen(true); };
   const openEdit = (movie: Movie) => { setViewTarget(null); setEditTarget(movie); setModalOpen(true); };
@@ -55,8 +73,13 @@ export default function App() {
     setViewTarget(null);
   };
 
-  const sorted = sortMovies(
-    filterCategory ? movies.filter(m => m.category === filterCategory) : movies
+  const filtered = filterCategory ? movies.filter(m => m.category === filterCategory) : movies;
+  const today = todayStr();
+  const showing = sortMovies(
+    filtered.filter(m => !m.isUndecided && m.releaseDate && m.releaseDate <= today)
+  );
+  const upcoming = sortMovies(
+    filtered.filter(m => m.isUndecided || !m.releaseDate || m.releaseDate > today)
   );
 
   return (
@@ -114,7 +137,7 @@ export default function App() {
             <p>データベースに接続できません</p>
             <p className="text-xs text-gray-400 max-w-sm break-all">{error}</p>
           </div>
-        ) : sorted.length === 0 ? (
+        ) : showing.length === 0 && upcoming.length === 0 ? (
           <div className="flex flex-col items-center justify-center mt-24 text-gray-500 gap-3">
             <span className="text-5xl">🎞</span>
             <p className="text-lg">まだ作品が登録されていません</p>
@@ -126,14 +149,36 @@ export default function App() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {sorted.map(movie => (
-              <MovieCard
-                key={movie.id}
-                movie={movie}
-                onView={openView}
-              />
-            ))}
+          <div className="flex flex-col gap-8">
+            {showing.length > 0 && (
+              <section>
+                <h2 className="text-sm font-bold text-amber-400 uppercase tracking-widest mb-3">
+                  公開中
+                </h2>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  {showing.map(movie => (
+                    <MovieCard key={movie.id} movie={movie} onView={openView} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {showing.length > 0 && upcoming.length > 0 && (
+              <hr className="border-app-border" />
+            )}
+
+            {upcoming.length > 0 && (
+              <section>
+                <h2 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-3">
+                  公開予定
+                </h2>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  {upcoming.map(movie => (
+                    <MovieCard key={movie.id} movie={movie} onView={openView} />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
       </main>

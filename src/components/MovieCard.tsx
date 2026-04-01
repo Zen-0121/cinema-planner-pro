@@ -1,5 +1,4 @@
 import type { Movie } from '../types';
-import { getDaysRemaining } from '../utils';
 
 const CATEGORY_BADGE: Record<Movie['category'], string> = {
   '新作': 'bg-blue-600 text-white',
@@ -13,8 +12,6 @@ type Props = {
 };
 
 export default function MovieCard({ movie, onView }: Props) {
-  const days = movie.isUndecided ? null : getDaysRemaining(movie.releaseDate);
-
   return (
     <div
       className="group bg-app-card rounded-xl border border-app-border hover:border-amber-400 transition-colors duration-200 overflow-hidden flex flex-col cursor-pointer"
@@ -39,19 +36,16 @@ export default function MovieCard({ movie, onView }: Props) {
           {movie.category}
         </span>
 
-        {/* Countdown badge */}
-        {days !== null && days >= 0 && (
-          <span className="absolute bottom-2 right-2 bg-black/70 text-amber-400 text-xs font-bold px-2 py-1 rounded-lg">
-            あと{days}日
-          </span>
-        )}
       </div>
 
-      {/* Title */}
-      <div className="p-3">
+      {/* Title & Release Date */}
+      <div className="p-3 flex flex-col gap-1">
         <h3 className="text-sm font-semibold text-gray-100 line-clamp-2 leading-snug">
           {movie.title}
         </h3>
+        <p className="text-xs text-gray-400">
+          {movie.isUndecided ? '公開日未定' : movie.releaseDate}
+        </p>
       </div>
     </div>
   );
