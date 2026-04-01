@@ -3,6 +3,7 @@ import type { Movie } from './types';
 import { fetchMovies, upsertMovie, deleteMovie } from './utils';
 import MovieCard from './components/MovieCard';
 import MovieModal from './components/MovieModal';
+import MovieDetailModal from './components/MovieDetailModal';
 
 function sortMovies(movies: Movie[]): Movie[] {
   return [...movies].sort((a, b) => {
@@ -22,6 +23,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Movie | null>(null);
+  const [viewTarget, setViewTarget] = useState<Movie | null>(null);
 
   useEffect(() => {
     fetchMovies()
@@ -31,7 +33,8 @@ export default function App() {
   }, []);
 
   const openAdd = () => { setEditTarget(null); setModalOpen(true); };
-  const openEdit = (movie: Movie) => { setEditTarget(movie); setModalOpen(true); };
+  const openEdit = (movie: Movie) => { setViewTarget(null); setEditTarget(movie); setModalOpen(true); };
+  const openView = (movie: Movie) => setViewTarget(movie);
 
   const handleSave = async (movie: Movie) => {
     await upsertMovie(movie);
@@ -46,6 +49,7 @@ export default function App() {
     await deleteMovie(id);
     setMovies(prev => prev.filter(m => m.id !== id));
     setModalOpen(false);
+    setViewTarget(null);
   };
 
   const sorted = sortMovies(movies);
@@ -95,6 +99,7 @@ export default function App() {
               <MovieCard
                 key={movie.id}
                 movie={movie}
+                onView={openView}
                 onEdit={openEdit}
                 onDelete={handleDelete}
               />
@@ -103,7 +108,17 @@ export default function App() {
         )}
       </main>
 
-      {/* Modal */}
+      {/* Detail modal */}
+      {viewTarget && (
+        <MovieDetailModal
+          movie={viewTarget}
+          onEdit={openEdit}
+          onDelete={handleDelete}
+          onClose={() => setViewTarget(null)}
+        />
+      )}
+
+      {/* Edit modal */}
       {modalOpen && (
         <MovieModal
           movie={editTarget}

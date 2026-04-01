@@ -9,21 +9,26 @@ const CATEGORY_BADGE: Record<Movie['category'], string> = {
 
 type Props = {
   movie: Movie;
+  onView: (movie: Movie) => void;
   onEdit: (movie: Movie) => void;
   onDelete: (id: number) => void;
 };
 
-export default function MovieCard({ movie, onEdit, onDelete }: Props) {
+export default function MovieCard({ movie, onView, onEdit, onDelete }: Props) {
   const days = movie.isUndecided ? null : getDaysRemaining(movie.releaseDate);
 
-  const handleDelete = () => {
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (window.confirm(`「${movie.title}」を削除しますか？`)) {
       onDelete(movie.id);
     }
   };
 
   return (
-    <div className="group bg-app-card rounded-xl border border-app-border hover:border-amber-400 transition-colors duration-200 overflow-hidden flex flex-col">
+    <div
+      className="group bg-app-card rounded-xl border border-app-border hover:border-amber-400 transition-colors duration-200 overflow-hidden flex flex-col cursor-pointer"
+      onClick={() => onView(movie)}
+    >
       {/* Poster area */}
       <div className="relative overflow-hidden" style={{ aspectRatio: '2/3' }}>
         {movie.posterUrl ? (
@@ -68,7 +73,7 @@ export default function MovieCard({ movie, onEdit, onDelete }: Props) {
         )}
 
         {/* Action buttons */}
-        <div className="flex items-center gap-1 mt-auto pt-2">
+        <div className="flex items-center gap-1 mt-auto pt-2" onClick={e => e.stopPropagation()}>
           <a
             href={getTrailerSearchUrl(movie.title)}
             target="_blank"
@@ -78,7 +83,7 @@ export default function MovieCard({ movie, onEdit, onDelete }: Props) {
             ▶ 予告
           </a>
           <button
-            onClick={() => onEdit(movie)}
+            onClick={e => { e.stopPropagation(); onEdit(movie); }}
             className="text-gray-400 hover:text-amber-400 px-2 py-1 rounded-md transition-colors"
             title="編集"
           >
