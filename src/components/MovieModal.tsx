@@ -86,21 +86,28 @@ export default function MovieModal({ movie, onSave, onDelete, onClose }: Props) 
     setFetchingPosters(true);
     setPosterCandidates([]);
 
-    const imgData = await fetch(
-      `https://api.themoviedb.org/3/movie/${r.id}/images?api_key=${apiKey}&include_image_language=en,null,ja`
-    ).then(res => res.json()).catch(() => null);
+    const [imgData, detailData] = await Promise.all([
+      fetch(`https://api.themoviedb.org/3/movie/${r.id}/images?api_key=${apiKey}&include_image_language=en,null,ja`).then(res => res.json()).catch(() => null),
+      fetch(`https://api.themoviedb.org/3/movie/${r.id}?api_key=${apiKey}`).then(res => res.json()).catch(() => null),
+    ]);
 
-    // ポスター候補: en → null → ja の順で最大10枚
+    // 制作国が日本なら ja → null → en、それ以外は en → null → ja
+    const isJapanese = (detailData?.origin_country as string[] | undefined)?.includes('JP') ?? false;
     if (imgData) {
       const all: TmdbPoster[] = imgData.posters ?? [];
-      const sorted = [
-        ...all.filter(p => p.iso_639_1 === 'en'),
-        ...all.filter(p => p.iso_639_1 === null),
-        ...all.filter(p => p.iso_639_1 === 'ja'),
-      ].slice(0, 10);
-      const urls = sorted.map(p => `${TMDB_IMAGE_BASE}${p.file_path}`);
+      const sorted = isJapanese
+        ? [
+            ...all.filter(p => p.iso_639_1 === 'ja'),
+            ...all.filter(p => p.iso_639_1 === null),
+            ...all.filter(p => p.iso_639_1 === 'en'),
+          ]
+        : [
+            ...all.filter(p => p.iso_639_1 === 'en'),
+            ...all.filter(p => p.iso_639_1 === null),
+            ...all.filter(p => p.iso_639_1 === 'ja'),
+          ];
+      const urls = sorted.slice(0, 10).map(p => `${TMDB_IMAGE_BASE}${p.file_path}`);
       setPosterCandidates(urls);
-      // 先頭を自動選択
       if (urls.length > 0) setForm(f => ({ ...f, posterUrl: urls[0] }));
     }
     setFetchingPosters(false);
