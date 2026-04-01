@@ -55,7 +55,7 @@ export default function App() {
       {/* Header */}
       <header className="sticky top-0 z-30 bg-app-bg/90 backdrop-blur border-b border-app-border px-4 py-3 flex items-center justify-between">
         <h1 className="text-xl font-bold tracking-tight">
-          🎬 Cinema Planner Pro
+          CinePlot
         </h1>
         <button
           onClick={openAdd}
