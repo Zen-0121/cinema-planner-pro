@@ -32,7 +32,7 @@ export default function MovieDetailModal({ movie, onEdit, onDelete, onClose }: P
       <div className="bg-app-card border border-app-border rounded-2xl w-full max-w-sm max-h-[92vh] overflow-y-auto">
 
         {/* Poster */}
-        <div className="relative w-full" style={{ aspectRatio: '2/3', maxHeight: '55vw' }}>
+        <div className="relative w-full" style={{ aspectRatio: '2/3' }}>
           {movie.posterUrl ? (
             <img
               src={movie.posterUrl}
