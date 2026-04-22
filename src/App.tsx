@@ -38,12 +38,18 @@ export default function App() {
   const [viewTarget, setViewTarget] = useState<Movie | null>(null);
   const [filterCategory, setFilterCategory] = useState<Category | null>(null);
 
-  useEffect(() => {
-    requestNotificationPermission();
+  const loadMovies = () => {
+    setLoading(true);
+    setError(null);
     fetchMovies()
       .then(setMovies)
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    requestNotificationPermission();
+    loadMovies();
   }, []);
 
   // バッジ & 日曜通知チェック
@@ -132,10 +138,16 @@ export default function App() {
             <span>読み込み中…</span>
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center mt-24 text-red-400 gap-2">
-            <span className="text-3xl">⚠️</span>
-            <p>データベースに接続できません</p>
-            <p className="text-xs text-gray-400 max-w-sm break-all">{error}</p>
+          <div className="flex flex-col items-center justify-center mt-24 text-red-400 gap-3">
+            <span className="text-4xl">⚠️</span>
+            <p className="font-semibold">データベースに接続できません</p>
+            <p className="text-xs text-gray-400 max-w-sm text-center break-all">{error}</p>
+            <button
+              onClick={loadMovies}
+              className="mt-2 bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm px-5 py-2 rounded-xl transition-colors"
+            >
+              再試行
+            </button>
           </div>
         ) : showing.length === 0 && upcoming.length === 0 ? (
           <div className="flex flex-col items-center justify-center mt-24 text-gray-500 gap-3">
