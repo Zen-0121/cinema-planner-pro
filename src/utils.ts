@@ -26,12 +26,22 @@ function rowToMovie(row: Record<string, unknown>): Movie {
   };
 }
 
+function toUserFacingError(e: unknown): Error {
+  if (e instanceof TypeError && (e.message === 'Load failed' || e.message === 'Failed to fetch')) {
+    return new Error('ネットワークに接続できません。インターネット接続を確認してください。');
+  }
+  if (e instanceof Error) return e;
+  return new Error(String(e));
+}
+
 export async function fetchMovies(): Promise<Movie[]> {
-  const { data, error } = await supabase
-    .from('movies')
-    .select('*');
-  if (error) throw error;
-  return (data ?? []).map(rowToMovie);
+  try {
+    const { data, error } = await supabase.from('movies').select('*');
+    if (error) throw error;
+    return (data ?? []).map(rowToMovie);
+  } catch (e) {
+    throw toUserFacingError(e);
+  }
 }
 
 export async function upsertMovie(movie: Movie): Promise<void> {
