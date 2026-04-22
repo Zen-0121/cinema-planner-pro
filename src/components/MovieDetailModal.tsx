@@ -1,5 +1,5 @@
 import type { Movie } from '../types';
-import { getDaysRemaining, getTrailerSearchUrl } from '../utils';
+import { getDaysRemaining, getTrailerSearchUrl, downloadCalendarEvent } from '../utils';
 
 const CATEGORY_BADGE: Record<Movie['category'], string> = {
   '新作': 'bg-blue-600 text-white',
@@ -110,6 +110,15 @@ export default function MovieDetailModal({ movie, onEdit, onDelete, onClose }: P
               🗑
             </button>
           </div>
+
+          {!movie.isUndecided && movie.releaseDate && (
+            <button
+              onClick={() => downloadCalendarEvent(movie)}
+              className="w-full text-sm font-semibold bg-gray-700 hover:bg-gray-600 text-gray-200 rounded-xl py-2.5 transition-colors"
+            >
+              📅 カレンダーに追加
+            </button>
+          )}
         </div>
       </div>
     </div>

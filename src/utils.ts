@@ -61,3 +61,30 @@ export async function deleteMovie(id: number): Promise<void> {
   const { error } = await supabase.from('movies').delete().eq('id', id);
   if (error) throw error;
 }
+
+export function downloadCalendarEvent(movie: Movie): void {
+  const date = movie.releaseDate.replace(/-/g, '');
+  const nextDate = new Date(movie.releaseDate);
+  nextDate.setDate(nextDate.getDate() + 1);
+  const endDate = nextDate.toISOString().slice(0, 10).replace(/-/g, '');
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//CinePlot//CinePlot//JA',
+    'BEGIN:VEVENT',
+    `DTSTART;VALUE=DATE:${date}`,
+    `DTEND;VALUE=DATE:${endDate}`,
+    `SUMMARY:🎬 ${movie.title} 公開`,
+    movie.memo ? `DESCRIPTION:${movie.memo.replace(/\n/g, '\\n')}` : '',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].filter(Boolean).join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${movie.title}.ics`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
